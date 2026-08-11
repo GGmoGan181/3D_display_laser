@@ -6,11 +6,11 @@
 ![Sampling](https://img.shields.io/badge/sampling-1kHz%20Sync-brightgreen)
 
 ## 完整工程庞大，该项目只展示了部分设计，可以直接使用我设计好的硬件平台在开发板运行软件程序；如有需要可自行在vivado创建工程
-## 该软件程序部分是很早以前设计时的低俗运行版本，仅可实现功能但速度达不到MHz，仅供参考
+## 该软件程序部分是很早以前设计时的低速运行版本，仅可实现功能但程序速度没有优化，达不到MHz采样显示，仅供参考
 ## 高速运行的软件代码版本不方便展示大家可以使用我的硬件平台开发自己的软件系统
 
 
-## 📖 项目简介 (Project Overview)
+##  项目简介 (Project Overview)
 
 **Zynq 3D Laser Acquisition System** 是一款基于 Xilinx Zynq 全可编程片上系统 (AP SoC) 设计的高精度三维激光测量与扫描采集系统。
 
@@ -21,7 +21,7 @@
 
 ---
 
-## 🏗️ 系统整体架构 (System Architecture)
+## 系统整体架构 (System Architecture)
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -56,7 +56,7 @@
 
 ---
 
-## 🔌 1. 硬件设计 (Hardware Design)
+##  1. 硬件设计 (Hardware Design)
 
 ### 1.1 核心主控与外设电路
 - **主控芯片**：Xilinx 
@@ -91,7 +91,7 @@ typedef struct {
 
 ---
 
-## 💻 2. 软件设计 (Software & Firmware Design)
+##  2. 软件设计 (Software & Firmware Design)
 
 ### 2.1 嵌入式架构 (Embedded Software Architecture)
 底层软件构建于 Vitis / SDK 环境， + LwIP 2.1.2 异步网络库。主要子模块划分：
@@ -133,7 +133,7 @@ typedef struct {
 
 ---
 
-## 🖥️ 3. 上位机设计 (Host PC Application Design)
+## 3. 上位机设计 (Host PC Application Design)
 
 ### 3.1 核心功能架构
 上位机（可基于 C++/Qt、Python/PyQtGraph 或 WebGL/Three.js 实现）包含以下核心模块：
@@ -164,14 +164,14 @@ typedef struct {
 
 ## 工程实际的数据处理算法涉及广泛，感兴趣的可以自行查阅我的论文和专利
 
-## 📁 4. 项目目录结构 (Directory Structure)
+##  4. 项目目录结构 (Directory Structure)
 
 ```
 Zynq-3D-Laser-System/
 
 ---
 
-## 🚀 5. 快速上手指南 (Quick Start)
+## 5. 快速上手指南 (Quick Start)
 
 ### 5.1 硬件部署与环境准备
 1. 准备 **Zynq开发板**，通过千兆网线连接至 PC。
@@ -191,6 +191,6 @@ Zynq-3D-Laser-System/
 
 ---
 
-## 📄 许可协议 (License)
+## 许可协议 (License)
 
 本项目采用 [MIT License](LICENSE) 开源许可协议。欢迎 Issue 与 Pull Request！
