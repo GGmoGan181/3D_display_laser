@@ -16,7 +16,7 @@
 
 系统充分利用 Zynq 的异构双核架构优势：
 - **PL 端 (FPGA 逻辑)**：负责极低时延的高速 ADC 激光信号采集、磁栅编码器位移读取与 AXI Stream 数据总线组帧，通过 **AXI DMA** 实现零 CPU 负载的高速 DDR3 内存数据传输。
-- **PS 端 (ARM Cortex-A9 )**：运行 **LwIP 网络协议栈** 与 **CAN 总线驱动**，实现 1kHz 频率下的多源数据融合（旋转角度$\theta$ + 直线位置 $Z$ + 激光强度 $Intensity$）、UDP 点云数据高速推流以及 TCP 直线电机控制指令下发。
+- **PS 端 (ARM Cortex-A9 )**：运行 **LwIP 网络协议栈** 与 **CAN 总线驱动**，实现 1kHz 频率下的多源数据融合（旋转角度° + 直线位置 $Z$ + 激光强度 $Intensity$）、UDP 点云数据高速推流以及 TCP 直线电机控制指令下发。
 - **上位机 (Host PC)**：提供实时 3D 点云渲染、极坐标/柱坐标转换、直线电机 Modbus/TCP 运动控制及测量数据导出功能。
 
 ---
@@ -25,24 +25,24 @@
 
 ```
 +-----------------------------------------------------------------------------------+
-|                                  Zynq-7020 SoC                                    |
+|                                  Zynq SoC                                    |
 |                                                                                   |
 |   +------------------------------------+   +----------------------------------+   |
 |   |    PL (Programmable Logic) FPGA    |   |    PS (Processing System) ARM    |   |
 |   |                                    |   |                                  |   |
 |   |  +------------------------------+  |   |  +----------------------------+  |   |
-|   |  |  ADC Config (AXI-Lite)       |  |   |  |  CAN0 Controller (1Mbps)   |  |   |
-|   |  |  Base: 0x43C00000            |  |   |  +--------------+-------------+  |   |
+|   |  |         ADC Config           |  |   |  |  CAN0 Controller (1Mbps)   |  |   |
+|   |  |                                 |  |   |  +--------------+-------------+  |   |
 |   |  +--------------+---------------+  |   |                 |                |   |
 |   |                 |                  |   |                 v                |   |
 |   |  +--------------v---------------+  |   |       旋转电机       |   |
 |   |  |  Magnetic Encoder (AXI-Lite) |  |   |        一发一答式角度轮询         |   |
-|   |  |  Base: 0x43C10000            |  |   +-----------------+----------------+   |
+|   |  |                                 |  |   +-----------------+----------------+   |
 |   |  +--------------+---------------+  |                     |                    |
 |   |                 |                  |                     | Data Fusion        |
 |   |  +--------------v---------------+  |                     v (1kHz Sync)        |
 |   |  |  AXI DMA S2MM (64-bit)       |  |   +-----------------+----------------+   |
-|   |  |  Base: 0x40400000            |=====>|  LwIP Stack (TCP Port 8080)    |   |
+|   |  |                                 |=====>|  LwIP Stack (TCP Port 8080)    |   |
 |   |  +------------------------------+  |   |  LwIP Stack (UDP Port 9090)    |   |
 |   +------------------------------------+   +-----------------+----------------+   |
 +--------------------------------------------------------------|--------------------+
@@ -63,7 +63,7 @@
 - **内存支持**：DDR3 512MB (用于 LwIP 协议栈内存池与 DMA 环形缓冲区)
 - **以太网 PHY**：通过 RGMII 接口接入 PS 端 GEM0，支持 10/100/1000 Mbps 自适应协商。
 - **CAN 收发器**：将 PS 端 CAN0 控制器信号电平转换为差分 CAN 信号，波特率配置为 **1Mbps**。
-- **激光传感器与 ADC 采集**：模拟量激光传感器通过高精度 ADC 转换，经 PL 端 AXI-Lite 接口进行采样率与滤波控制。
+- **激光传感器与 ADC 采集**：模拟量激光传感器通过高精度 ADC 转换，SPI协议配置寄存器，经 PL 端 AXI-Lite 接口进行采样率与滤波控制。
 - **磁栅编码器**：RS485 / AXI-Lite 接口接入，实时读取直线电机 Z 轴机械行程。
 
 ### 1.2 PL 端逻辑与 Address Editor 地址映射
@@ -71,13 +71,13 @@
 | 外设模块 | 总线接口 | 基地址 (Base Address) | 映射地址范围 | 功能说明 |
 | :--- | :--- | :--- | :--- | :--- |
 | **AXI DMA (`axi_dma_0`)** | S_AXI_LITE | `0x40400000` | 64KB | S2MM 通道 (Stream-to-MM)，64-bit 数据位宽，DMA SR 轮询/中断 |
-| **ADC Config (`adc_config`)**| AXI-Lite | `0x43C00000` | 64KB | 配置 ADC 输入量程 (±5V) 与 15kHz LPF 滤波使能 |
+| **ADC Config (`adc_config`)**| AXI-Lite | `0x43C00000` | 64KB | 配置 ADC 输入量程 与 15kHz LPF 滤波使能 |
 | **Encoder (`encoder_base`)** | AXI-Lite | `0x43C10000` | 64KB | 读取 Z 轴直线磁栅编码器脉冲计数器 |
 | **CAN0 (`ps7_can_0`)** | PS Peripheral | `0xE0008000` | 4KB | PS 内部 CAN 控制器，配置 1Mbps 波特率 |
 | **GEM0 (`ps7_ethernet_0`)** | PS Peripheral | `0xE000B000` | 4KB | 千兆以太网 MAC 层控制器 |
 
 ### 1.3 DMA 数据流拼装格式 (64-bit Stream)
-PL 硬件逻辑将磁栅编码器与 ADC 数据组合为 64-bit AXI Stream 数据流，DMA 以 64 字节对齐方式搬运至 DDR3 (`0x01000000`):
+PL 硬件逻辑将磁栅编码器与 ADC 数据组合为 64-bit AXI Stream 数据流，DMA 以 64 字节对齐方式搬运至 DDR3 :
 
 ```c
 #pragma pack(1)
@@ -94,18 +94,18 @@ typedef struct {
 ##  2. 软件设计 (Software & Firmware Design)
 
 ### 2.1 嵌入式架构 (Embedded Software Architecture)
-底层软件构建于 Vitis / SDK 环境， + LwIP 2.1.2 异步网络库。主要子模块划分：
+底层软件构建于 Vitis / SDK 环境， + LwIP 异步网络库。主要子模块划分：
 
 - `config.h`：统一管理硬件基地址、网络 IP/端口配置与数据结构定义。
 - `hardware_io.c/h`：ADC AXI-Lite 寄存器配置与编码器复位控制。
 - `dma_manager.c/h`：AXI DMA 控制器初始化、S2MM 零拷贝传输管理与 Cache 刷新 (`Xil_DCacheInvalidateRange`)。
 - `can_manager.c/h`：CAN0 控制器 1Mbps 初始化、标准帧 (11-bit ID) 与扩展帧 (29-bit ID) 打包发送与应答接收。
-- `network_manager.c/h`：LwIP 协议栈初始化、TCP 控制服务端 (Port 8080) 与 UDP 点云推流客户端 (Port 9090 -> 8000)。
+- `network_manager.c/h`：LwIP 协议栈初始化、TCP 控制服务端 与 UDP 点云推流客户端。
 - `data_fusion.c/h`：多源数据打包与融合逻辑。
 - `main.c`：1kHz 主采集状态机与中断调度。
 
 ### 2.2 1kHz 同步采集与数据融合逻辑
-系统以 1ms (1kHz) 硬件定时器为基准，执行以下原子采集循环：
+系统以硬件定时器为基准，执行以下原子采集循环：
 
 1. **CAN 轮询**：PS 端 CAN0 主动向旋转电机发送位置查询命令（支持标准/扩展帧），并等待电机返回角度 $\theta$ (`rot_angle`)。
 2. **DMA 检查**：检查 AXI DMA S2MM 通道是否完成 64-bit 传感器数据搬运，从 DDR 缓存读取 Z 轴位置 (`enc_pos`) 与激光强度 (`adc_val`)。
